@@ -1,0 +1,27 @@
+{
+ "camera": "cam0",
+ "coords": "normalised image coordinates (x/width, y/height)",
+ "zones": [
+  {
+   "name": "Example zone (edit in Zone Designer)",
+   "points": [
+    [
+     0.1,
+     0.5
+    ],
+    [
+     0.6,
+     0.5
+    ],
+    [
+     0.6,
+     0.95
+    ],
+    [
+     0.1,
+     0.95
+    ]
+   ]
+  }
+ ]
+}

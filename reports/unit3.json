@@ -1,0 +1,119 @@
+{
+ "hebbian": {
+  "final_norm": 47125669936670.39,
+  "cos_to_pc1": 0.9995567788148493,
+  "behaviour": "weight norm grows without bound"
+ },
+ "oja_modified_hebbian": {
+  "final_norm": 1.0006313764737649,
+  "cos_to_pc1": 0.9995814203234357,
+  "behaviour": "norm -> 1, direction -> first principal component"
+ },
+ "competitive": {
+  "prototypes": [
+   [
+    -0.05,
+    -0.07
+   ],
+   [
+    3.9,
+    4.14
+   ],
+   [
+    -0.03,
+    5.09
+   ],
+   [
+    5.13,
+    -0.17
+   ]
+  ],
+  "quantisation_error_per_epoch": [
+   1.0202562001035498,
+   1.0202555135717466,
+   1.0202555135698974,
+   1.0202555135698974,
+   1.0202555135698974,
+   1.0202555135698974,
+   1.0202555135698974,
+   1.0202555135698974,
+   1.0202555135698974,
+   1.0202555135698974
+  ],
+  "behaviour": "unsupervised clustering"
+ },
+ "error_correction": {
+  "errors_per_epoch": [
+   25,
+   12,
+   14,
+   15,
+   11,
+   13,
+   14,
+   12,
+   8,
+   9,
+   10,
+   10,
+   11,
+   8,
+   9,
+   10,
+   8,
+   10,
+   10,
+   6
+  ],
+  "final_weights": [
+   1.458,
+   -0.963,
+   0.3
+  ],
+  "behaviour": "supervised; updates only on error"
+ },
+ "hopfield_energy": {
+  "start_energy": -10.25,
+  "final_energy": -35.625,
+  "recall_overlap": 1.0,
+  "energy_monotone_nonincreasing": true
+ },
+ "boltzmann_annealing": {
+  "final_energy": -35.625,
+  "recall_overlap": -1.0,
+  "behaviour": "stochastic; can climb energy at high T, settles as T anneals"
+ },
+ "convolution": {
+  "conv2d_input": [
+   64,
+   64
+  ],
+  "conv2d_output": [
+   62,
+   62
+  ],
+  "conv3d_input": [
+   5,
+   64,
+   64
+  ],
+  "conv3d_kernel": [
+   2,
+   3,
+   3
+  ],
+  "conv3d_output": [
+   4,
+   62,
+   62
+  ],
+  "note": "valid convolution: out = in - k + 1 per axis; 3D adds a temporal axis (motion-sensitive)"
+ },
+ "comparison": {
+  "Hebbian": "unsupervised, correlation-driven, unstable without normalisation",
+  "Oja": "Hebbian + forgetting term, extracts principal component",
+  "Competitive": "unsupervised, winner-take-all prototypes (clustering)",
+  "Error-correction": "supervised, weight change proportional to output error (perceptron/delta/backprop)",
+  "Boltzmann/energy": "network relaxes to low-energy states; stochastic units at temperature T"
+ }
+}

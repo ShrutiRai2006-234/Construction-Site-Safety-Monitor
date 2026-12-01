@@ -1,0 +1,384 @@
+# Code map: topic -> where it is implemented. Line numbers are NOT stored: the server searches for `text`
+# (optionally the first match after `after`) each time the page asks, so the map survives edits.
+# Checked by tests/test_codemap.py - every `text` must still be found.
+topics:
+  - id: problem
+    title: Problem and targets
+    group: Project
+    summary: What the system does (detect workers and PPE, watch restricted zones, raise reviewable alerts) and the requirement list it is checked against. No numeric accuracy targets are written down in the project.
+    keywords: [problem, objective, use case, requirements, target, goal, input, output]
+    places:
+      - {file: README.md, text: "A Python computer-vision system", note: "one-paragraph problem statement"}
+      - {file: REQUIREMENTS_TRACEABILITY.md, text: "Industry use case", note: "requirement -> implementation -> evidence table"}
+      - {file: csm/safety.py, text: "DEFAULT_POLICY = {", note: "measurable alert rules: window, thresholds, persistence, cooldown"}
+
+  - id: dataset_audit
+    title: Dataset audit
+    group: Data
+    summary: Where the images come from, the licence, and the checks for corrupt and duplicate images.
+    keywords: [dataset, audit, licence, license, corrupt, duplicate, md5, provenance, construction-ppe]
+    places:
+      - {file: DATASET_AUDIT.md, text: "## 1. Construction-PPE", note: "audit write-up"}
+      - {file: tools/prepare_construction_ppe.py, text: "im.verify()", note: "corrupt-image check"}
+      - {file: tools/prepare_construction_ppe.py, text: "dups.append", note: "exact-duplicate check (MD5)"}
+
+  - id: split_leakage
+    title: Train / validation / test split and leakage prevention
+    group: Data
+    summary: Official val stays val; a fixed 10% of official train (seed 42) becomes the test set, used by no training or model selection. Crops inherit the split of their image.
+    keywords: [split, leakage, leak, test set, validation, holdout, train test]
+    places:
+      - {file: tools/prepare_construction_ppe.py, text: "test = set(rng.sample(train, k=len(train) // 10))", note: "deterministic 10% test split"}
+      - {file: tools/prepare_construction_ppe.py, text: "split = \"test\" if r[\"file\"] in test else r[\"split\"]", note: "each image goes to exactly one split"}
+      - {file: tools/export_crops.py, text: "Crops inherit the split of their source image", note: "no crop leaks across splits"}
+      - {file: tools/train_classifier.py, text: "model selection on validation macro-F1 only", note: "test never used for picking the model"}
+
+  - id: preprocessing
+    title: Preprocessing
+    group: Data
+    summary: Crops are letterboxed to 64x64 (aspect kept) and scaled to [-1, 1]; detector images are resized to 832 px.
+    keywords: [preprocessing, preprocess, normalise, normalize, resize, letterbox, scaling]
+    places:
+      - {file: tools/export_crops.py, text: "def letterbox(im):", note: "64x64 letterbox with grey padding"}
+      - {file: csm/models.py, text: "def preprocess(x_uint8):", note: "uint8 -> [-1, 1]"}
+      - {file: tools/train_yolo.py, text: "imgsz=832", note: "detector input size"}
+
+  - id: augmentation
+    title: Data augmentation
+    group: Data
+    summary: Random horizontal flips and brightness jitter for the classifier; flips for U-Net, RetinaNet and the NumPy MLP.
+    keywords: [augmentation, augment, flip, jitter, brightness]
+    places:
+      - {file: tools/train_classifier.py, text: "def augment(x):", note: "flip + brightness jitter"}
+      - {file: tools/train_segmentation.py, text: "if torch.rand(1) < .5: x, y = x.flip(-1), y.flip(-1)", note: "flip image and mask together"}
+      - {file: tools/train_retinanet.py, text: "x = x.flip(-1); t[\"boxes\"]", note: "flip image and boxes"}
+      - {file: tools/lab_unit1.py, text: "def hflip(xb, rng):", note: "from-scratch MLP augmentation experiment"}
+
+  - id: imbalance
+    title: Class imbalance
+    group: Data
+    summary: no_helmet / no_vest are rare. Fixes tried - class-balanced sampling (best), CVAE synthetic crops (hurt), class-weighted segmentation loss.
+    keywords: [imbalance, imbalanced, class balance, balanced, sampler, weights, minority, rare class]
+    places:
+      - {file: tools/train_cvae.py, text: "balanced_w = torch.tensor(1.0 / counts", note: "inverse-frequency sampling weights"}
+      - {file: tools/train_classifier.py, text: "torch.multinomial(sampler_weights", note: "weighted sampling in the training loop"}
+      - {file: tools/train_segmentation.py, text: "wts = (freq.sum() / freq).sqrt()", note: "class-weighted segmentation loss"}
+
+  - id: synthetic
+    title: Synthetic data
+    group: Data
+    summary: CVAE-generated minority-class crops (a negative result) and fully simulated worker trajectories for the LSTM.
+    keywords: [synthetic, generated, simulated, simulation, cvae, vae, fake data]
+    places:
+      - {file: tools/train_cvae.py, text: "for c in (1, 3):  # minority classes", note: "generate synthetic no_helmet / no_vest crops"}
+      - {file: csm/events.py, text: "def simulate(n_seq, T=300, seed=0):", note: "SIMULATED trajectories for the LSTM"}
+
+  - id: arch_classifier
+    title: Architecture - ResNet-style PPE classifier (CNN)
+    group: Architectures
+    summary: Small ResNet - conv stem, 4 residual blocks (32-64-128-128 channels), global average pool, dropout, linear layer to 4 classes.
+    keywords: [architecture, cnn, resnet, residual, classifier, ppenet, layers, skip connection]
+    places:
+      - {file: csm/models.py, text: "class PPENet(nn.Module):", note: "full network"}
+      - {file: csm/models.py, text: "class ResBlock(nn.Module):", note: "residual block with skip connection"}
+
+  - id: arch_detector
+    title: Architecture - YOLO11s and RetinaNet detectors
+    group: Architectures
+    summary: YOLO11s (one-stage, main model) fine-tuned from COCO; RetinaNet ResNet-50-FPN with a new 12-class head as the second architecture.
+    keywords: [architecture, yolo, yolo11, retinanet, detector, detection, fpn, one-stage]
+    places:
+      - {file: tools/train_yolo.py, text: "model = YOLO(ypath(ROOT / \"models/pretrained/yolo11s.pt\"))", note: "YOLO11s from COCO weights"}
+      - {file: tools/train_retinanet.py, text: "def build(n_classes=len(PPE_NAMES), pretrained=True):", note: "RetinaNet + new classification head"}
+
+  - id: arch_unet
+    title: Architecture - U-Net (segmentation)
+    group: Architectures
+    summary: Encoder-decoder with skip connections; 4 levels, transposed-conv upsampling, 4 output classes per pixel.
+    keywords: [architecture, unet, u-net, segmentation, encoder, decoder]
+    places:
+      - {file: tools/train_segmentation.py, text: "class UNet(nn.Module):", note: "U-Net definition"}
+
+  - id: arch_lstm
+    title: Architecture - LSTM event model (RNN)
+    group: Architectures
+    summary: 2-layer LSTM (hidden 64) over 10 per-frame features, outputs probability of zone entry within 1 s.
+    keywords: [architecture, lstm, rnn, recurrent, sequence, temporal]
+    places:
+      - {file: csm/models.py, text: "class EventLSTM(nn.Module):", note: "LSTM model"}
+      - {file: csm/events.py, text: "FEATS = [", note: "the 10 input features"}
+
+  - id: arch_cvae
+    title: Architecture - Conditional VAE
+    group: Architectures
+    summary: Conv encoder to a 16-d latent (mu, log-variance), reparameterisation, transposed-conv decoder, conditioned on class.
+    keywords: [architecture, vae, cvae, autoencoder, latent, generative, reparameterisation]
+    places:
+      - {file: csm/models.py, text: "class CVAE(nn.Module):", note: "CVAE"}
+      - {file: csm/models.py, text: "reparameterisation trick", note: "z = mu + sigma * eps"}
+
+  - id: arch_mlp
+    title: Architecture - from-scratch NumPy MLP and neurons
+    group: Architectures
+    summary: McCulloch-Pitts units, a sigmoid neuron, and a fully connected MLP written in NumPy only.
+    keywords: [architecture, mlp, perceptron, neuron, mcculloch, numpy, from scratch]
+    places:
+      - {file: csm/nn_numpy.py, text: "class McCullochPitts:", note: "threshold unit"}
+      - {file: csm/nn_numpy.py, text: "class MLP:", note: "multilayer perceptron"}
+
+  - id: activations
+    title: Activation functions
+    group: Model
+    summary: sigmoid, tanh, ReLU and step (with their derivatives) in NumPy; ReLU in the CNNs; sigmoid on the LSTM output.
+    keywords: [activation, relu, sigmoid, tanh, step, softmax, nonlinearity]
+    places:
+      - {file: csm/nn_numpy.py, text: "ACTS = {", note: "activations + derivatives"}
+      - {file: csm/nn_numpy.py, text: "def softmax(z):", note: "output layer"}
+      - {file: csm/models.py, text: "return F.relu(self.b2(self.c2(F.relu(", note: "ReLU in the residual block"}
+
+  - id: hyperparameters
+    title: Hyperparameters
+    group: Training
+    summary: Learning rates, batch sizes, epochs, image sizes and weight decay of each model.
+    keywords: [hyperparameter, hyperparameters, learning rate, lr, batch size, epochs, weight decay]
+    places:
+      - {file: tools/train_classifier.py, text: "torch.optim.AdamW(m.parameters(), 2e-3, weight_decay=1e-4)", note: "classifier: AdamW lr 2e-3, wd 1e-4, batch 64, 15 epochs"}
+      - {file: tools/train_yolo.py, text: "epochs=epochs, imgsz=832, batch=8", note: "YOLO11s: 60 epochs, 832 px, batch 8"}
+      - {file: tools/train_lstm.py, text: "opt = torch.optim.Adam(m.parameters(), 3e-3)", note: "LSTM: Adam lr 3e-3, 40 epochs, batch 32"}
+      - {file: tools/train_retinanet.py, text: "lr=0.005, momentum=0.9", note: "RetinaNet: SGD lr 0.005, momentum 0.9"}
+
+  - id: forward
+    title: Forward propagation
+    group: Learning
+    summary: Input flows layer by layer - Z = A W + b, then the activation - until the softmax output.
+    keywords: [forward, forward propagation, forward pass, inference, feedforward]
+    places:
+      - {file: csm/nn_numpy.py, text: "def forward(self, X, train=False):", note: "hand-written forward pass"}
+      - {file: csm/nn_numpy.py, text: "Z = A @ W + b", note: "the core line"}
+      - {file: csm/models.py, text: "return self.head(self.layers(self.stem(x)))", note: "CNN forward pass"}
+
+  - id: loss
+    title: Loss functions
+    group: Learning
+    summary: Cross-entropy (classifier, segmentation), BCE with logits (LSTM), reconstruction + KL (CVAE), MSE option in the MLP, detector losses from the libraries.
+    keywords: [loss, cross entropy, cross-entropy, bce, mse, kl, objective, cost]
+    places:
+      - {file: csm/nn_numpy.py, text: "def loss(self, P, y):", note: "CE / MSE + L2 from scratch"}
+      - {file: tools/train_classifier.py, text: "loss = F.cross_entropy(m(x), yg[b])", note: "classifier loss"}
+      - {file: tools/train_lstm.py, text: "F.binary_cross_entropy_with_logits(m(tX[b])[0], tY[b])", note: "LSTM loss"}
+      - {file: csm/models.py, text: "def vae_loss(", note: "VAE loss = reconstruction + beta * KL"}
+      - {file: tools/train_retinanet.py, text: "loss = sum(ld.values())", note: "RetinaNet focal + box loss"}
+
+  - id: backprop
+    title: Backpropagation and gradient check
+    group: Learning
+    summary: Chain rule from the output back to every weight (hand-written), checked against numerical gradients; PyTorch does the same with loss.backward().
+    keywords: [backpropagation, backprop, backward, gradient, chain rule, autograd, gradient check]
+    places:
+      - {file: csm/nn_numpy.py, text: "def backward(self, y):", note: "hand-written backprop"}
+      - {file: csm/nn_numpy.py, text: "dZ = (P - Y) / n", note: "softmax + cross-entropy gradient"}
+      - {file: csm/nn_numpy.py, text: "def gradient_check(", note: "numerical check"}
+      - {file: tools/train_classifier.py, text: "loss.backward()", note: "autograd backprop in PyTorch"}
+
+  - id: optimizers
+    title: Optimizers
+    group: Learning
+    summary: Plain gradient descent / SGD, Momentum and Nesterov from scratch; AdamW, Adam and SGD+momentum in PyTorch.
+    keywords: [optimizer, optimiser, sgd, adam, adamw, momentum, nesterov, gradient descent]
+    places:
+      - {file: csm/nn_numpy.py, text: "class Optimizer:", note: "GD / Momentum / Nesterov"}
+      - {file: tools/train_classifier.py, text: "torch.optim.AdamW", note: "AdamW"}
+      - {file: tools/train_retinanet.py, text: "torch.optim.SGD", note: "SGD + momentum"}
+
+  - id: lr_schedule
+    title: Learning-rate schedule
+    group: Learning
+    summary: OneCycle for the classifier and U-Net, cosine for YOLO and RetinaNet.
+    keywords: [learning rate schedule, scheduler, onecycle, cosine, warmup, lr schedule]
+    places:
+      - {file: tools/train_classifier.py, text: "OneCycleLR", note: "classifier"}
+      - {file: tools/train_yolo.py, text: "cos_lr=True", note: "YOLO cosine schedule"}
+      - {file: tools/train_retinanet.py, text: "CosineAnnealingLR", note: "RetinaNet"}
+
+  - id: training_loop
+    title: Training loop
+    group: Training
+    summary: For each epoch - shuffle, mini-batches, forward, loss, backward, optimizer step; then validate and keep the best weights.
+    keywords: [training loop, train loop, epoch, mini-batch, fit, training]
+    places:
+      - {file: tools/train_classifier.py, text: "def fit(", note: "classifier training loop"}
+      - {file: csm/nn_numpy.py, text: "def train(model, X, y, Xv, yv, opt", note: "from-scratch training loop"}
+      - {file: tools/train_lstm.py, text: "for ep in range(40):", note: "LSTM training loop"}
+
+  - id: regularisation
+    title: Regularisation
+    group: Training
+    summary: Dropout, weight decay / L2, BatchNorm, augmentation and early model selection; ablations measure each.
+    keywords: [regularisation, regularization, dropout, weight decay, l2, batchnorm, batch norm, overfitting, ablation]
+    places:
+      - {file: csm/models.py, text: "nn.Dropout(dropout)", note: "dropout before the classifier layer"}
+      - {file: csm/nn_numpy.py, text: "# inverted dropout", note: "dropout from scratch"}
+      - {file: csm/nn_numpy.py, text: "+ self.l2 * self.W[i]", note: "L2 gradient"}
+      - {file: tools/train_classifier.py, text: "\"no BatchNorm\": {\"bn\": False}", note: "BN / dropout / augmentation ablations"}
+
+  - id: convolution
+    title: Convolution (2-D and 3-D)
+    group: Model
+    summary: Sliding-window multiply-and-sum written by hand for 2-D images and 3-D (time x height x width) volumes; nn.Conv2d in the CNNs.
+    keywords: [convolution, conv, conv2d, conv3d, kernel, filter, cnn]
+    places:
+      - {file: tools/lab_unit3.py, text: "def conv2d(img, k):", note: "2-D convolution from scratch"}
+      - {file: tools/lab_unit3.py, text: "def conv3d(vol, k):", note: "3-D convolution from scratch"}
+      - {file: csm/models.py, text: "nn.Conv2d(cin, cout, 3, stride, 1", note: "3x3 convolutions in the classifier"}
+
+  - id: train_pipeline
+    title: Training pipeline
+    group: Pipeline
+    summary: One command runs every step in order - dataset, crops, labs, all models, evaluation, predictions, metrics, tests.
+    keywords: [pipeline, training pipeline, train_all, build, reproduce, steps]
+    places:
+      - {file: train_all.bat, text: "set STEPS=", note: "ordered list of steps"}
+
+  - id: inference_pipeline
+    title: Inference pipeline (live engine)
+    group: Pipeline
+    summary: Frame -> camera health -> YOLO + ByteTrack -> classifier second opinion -> person/PPE association -> rules -> LSTM risk -> alerts.
+    keywords: [inference, inference pipeline, live, engine, process, tracking, bytetrack, association, deploy]
+    places:
+      - {file: csm/engine.py, text: "def process(self, frame", note: "one frame through the whole system"}
+      - {file: csm/engine.py, text: "tracker=\"bytetrack.yaml\"", note: "detection + tracking"}
+      - {file: csm/safety.py, text: "def associate(persons, items):", note: "link helmet/vest to a worker"}
+      - {file: csm/safety.py, text: "class RuleEngine:", note: "windowed rules A-E"}
+
+  - id: pretrained
+    title: Pretrained weights (transfer learning)
+    group: Pipeline
+    summary: YOLO11s, RetinaNet and YOLO11n-seg start from COCO-pretrained weights; the classifier, U-Net, CVAE and LSTM are trained from scratch.
+    keywords: [pretrained, transfer learning, coco, fine-tune, finetune, weights]
+    places:
+      - {file: tools/train_yolo.py, text: "COCO-pretrained, transfer learning", note: "YOLO11s"}
+      - {file: tools/train_retinanet.py, text: "RetinaNet_ResNet50_FPN_Weights.COCO_V1", note: "RetinaNet"}
+      - {file: tools/train_segmentation.py, text: "pretrained/yolo11n-seg.pt", note: "instance segmentation (not fine-tuned)"}
+
+  - id: checkpoints
+    title: Checkpoints
+    group: Pipeline
+    summary: Best-on-validation weights are kept and saved to models/*.pt; YOLO saves last.pt so an interrupted run can resume.
+    keywords: [checkpoint, checkpoints, save, weights, resume, best model, torch.save]
+    places:
+      - {file: tools/train_classifier.py, text: "torch.save(main_model.state_dict(), MODELS / \"ppe_classifier.pt\")", note: "classifier weights"}
+      - {file: tools/train_lstm.py, text: "if vl < best[0]: best = ", note: "keep best-validation LSTM"}
+      - {file: tools/train_yolo.py, text: "if sys.argv[1:] == [\"resume\"]", note: "resume YOLO from last.pt"}
+
+  - id: libraries
+    title: Libraries and versions
+    group: Pipeline
+    summary: PyTorch, torchvision, Ultralytics, FastAPI, OpenCV, NumPy, Matplotlib - exact versions pinned.
+    keywords: [libraries, dependencies, requirements, versions, pytorch, torch, ultralytics, packages]
+    places:
+      - {file: requirements.txt, text: "torch==", note: "GPU build"}
+      - {file: requirements-cpu.txt, text: "torch==", note: "CPU-only PCs"}
+
+  - id: metrics_classification
+    title: Metrics - classification
+    group: Metrics
+    summary: Confusion matrix, accuracy, per-class precision and recall, macro-F1; weighted averages and the majority baseline in the metric builder.
+    keywords: [metrics, accuracy, precision, recall, f1, macro, weighted, confusion matrix, classification metrics]
+    places:
+      - {file: tools/train_classifier.py, text: "def metrics(y, p, k=4):", note: "confusion matrix + P/R/F1"}
+      - {file: tools/build_metrics.py, text: "def cls_table(cm, names):", note: "macro / weighted / per-class from the matrix"}
+
+  - id: metrics_detection
+    title: Metrics - detection
+    group: Metrics
+    summary: IoU, AP per class (101-point), mAP@0.5 and mAP@0.5:0.95, precision/recall at conf 0.25, best-F1 point per class.
+    keywords: [metrics, iou, ap, map, mean average precision, detection metrics, f1, precision, recall]
+    places:
+      - {file: csm/detect_eval.py, text: "def iou(a, b):", note: "intersection over union"}
+      - {file: csm/detect_eval.py, text: "def evaluate(preds, gts, n_classes", note: "AP / mAP"}
+      - {file: csm/detect_eval.py, text: "best-F1 operating point", note: "best F1 per class"}
+
+  - id: metrics_segmentation
+    title: Metrics - segmentation
+    group: Metrics
+    summary: IoU and Dice per class, mean IoU; pixel accuracy in the metric builder.
+    keywords: [metrics, iou, dice, miou, pixel accuracy, segmentation metrics]
+    places:
+      - {file: tools/train_segmentation.py, text: "def seg_metrics(pred, gt", note: "IoU / Dice"}
+      - {file: tools/build_metrics.py, text: "m[\"pixel_accuracy\"]", note: "pixel accuracy"}
+
+  - id: metrics_events
+    title: Metrics - alerts and events
+    group: Metrics
+    summary: Event-level TP/FP/FN, precision, recall, F1, false alerts per hour and warning delay; frame-level 2x2 table.
+    keywords: [metrics, event, alert, false alarm, false alerts, tp, fp, fn, tn, f1, precision, recall, 2x2]
+    places:
+      - {file: csm/events.py, text: "def event_metrics(", note: "event metrics"}
+      - {file: tools/build_metrics.py, text: "tp, fp, fn, tn = ", note: "frame-level 2x2 table"}
+
+  - id: metrics_all
+    title: Metric recalculation and dashboard data
+    group: Metrics
+    summary: Re-runs the models on the test data, recalculates all metrics and checks they equal the reported numbers.
+    keywords: [metrics, recalculate, verification, checks, dashboard, predictions]
+    places:
+      - {file: tools/export_predictions.py, text: "def classifier():", note: "store raw test predictions"}
+      - {file: tools/build_metrics.py, text: "def build():", note: "recalculate and compare"}
+      - {file: tests/test_metrics.py, text: "def test_every_recalculated_value_matches_report", note: "test"}
+
+  - id: baselines
+    title: Baselines and comparisons
+    group: Evaluation
+    summary: RetinaNet vs YOLO11s, threshold and moving-average rules vs the LSTM, majority-class baseline, ablations without BN / dropout / augmentation.
+    keywords: [baseline, baselines, comparison, alternative, ablation, threshold, moving average, majority]
+    places:
+      - {file: csm/events.py, text: "def alert_methods(p, zd):", note: "LSTM vs threshold vs moving average"}
+      - {file: tools/evaluate_detectors.py, text: "R[\"RetinaNet-R50-FPN\"], _ = bench(", note: "second detector on the same evaluator"}
+      - {file: tools/build_metrics.py, text: "majority_baseline", note: "always predict the most common class"}
+
+  - id: error_analysis
+    title: Error analysis
+    group: Evaluation
+    summary: Weakest class and what it is confused with, detection confusion matrix, robustness to low light / blur / occlusion / small objects.
+    keywords: [error analysis, errors, confusion, weakest, robustness, failure, mistakes]
+    places:
+      - {file: tools/build_metrics.py, text: "def weakest(cm, names, score):", note: "weakest class + confusions"}
+      - {file: tools/build_metrics.py, text: "def det_confusion(", note: "detection confusion matrix"}
+      - {file: tools/evaluate_detectors.py, text: "def perturb(img, kind, rng):", note: "robustness perturbations"}
+
+  - id: reproducibility
+    title: Reproducibility and seeds
+    group: Evaluation
+    summary: Seed 42 for the split, the models and the labs; fixed simulator seeds; pinned library versions; one rebuild command.
+    keywords: [reproducibility, reproduce, seed, seeds, random, deterministic, manual_seed]
+    places:
+      - {file: tools/prepare_construction_ppe.py, text: "SEED = 42", note: "split seed"}
+      - {file: tools/train_classifier.py, text: "torch.manual_seed(seed); np.random.seed(seed)", note: "classifier seeds"}
+      - {file: tools/train_yolo.py, text: "seed=42, deterministic=True", note: "YOLO seed"}
+      - {file: tools/train_lstm.py, text: "simulate(600, seed=1)", note: "simulator seeds 1/2/3 for train/val/test"}
+
+  - id: explainability
+    title: Explainability (Grad-CAM)
+    group: Extras
+    summary: Grad-CAM heat maps on PPE crops and a deletion test of their faithfulness (they were NOT more faithful than random).
+    keywords: [explainability, xai, grad-cam, gradcam, saliency, heatmap, faithfulness]
+    places:
+      - {file: csm/models.py, text: "def grad_cam(model, x, cls=None):", note: "Grad-CAM"}
+      - {file: tools/train_classifier.py, text: "def deletion_test(", note: "faithfulness test"}
+
+  - id: human_review
+    title: Human review queue (active-learning style)
+    group: Extras
+    summary: Uncertain observations are queued; confirmed or corrected crops are saved as candidates for the next training round. Retraining on them is not automated.
+    keywords: [active learning, review, human in the loop, uncertain, queue, feedback]
+    places:
+      - {file: csm/engine.py, text: "def _queue_review(", note: "send uncertain cases to review"}
+      - {file: app/server.py, text: "verified examples become candidates for the next training round", note: "save verified crops"}
+
+  - id: open_set
+    title: Open-set / anomaly detection
+    group: Extras
+    summary: Not implemented in this project. The nearest thing is the 'uncertain' status for low-confidence or missing evidence.
+    keywords: [open-set, open set, anomaly, out-of-distribution, ood, unknown]
+    places:
+      - {file: csm/safety.py, text: "\"min_confidence\": 0.35", note: "low-confidence evidence counts as uncertain"}

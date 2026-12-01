@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Construction Safety Monitor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f5a524' d='M2 18h20v2H2zM4 17a8 8 0 0 1 16 0zM11 5h2v5h-2z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" class="logo"><path d="M2 18h20v2H2zM4 17a8 8 0 0 1 16 0zM11 5h2v5h-2z"/></svg>
+    <div><div class="brand-name">Safety Monitor</div><div class="brand-sub">Construction PPE · Zones · Events</div></div>
+  </div>
+  <nav id="nav">
+    <a href="#live" data-page="live"><svg viewBox="0 0 24 24"><path d="M4 6h11v12H4zM16 10l5-3v10l-5-3z"/></svg>Live Monitor</a>
+    <a href="#zones" data-page="zones"><svg viewBox="0 0 24 24"><path d="M3 5l7-2 11 4-3 13-12-3z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Zone Designer</a>
+    <a href="#incidents" data-page="incidents"><svg viewBox="0 0 24 24"><path d="M12 2 1 21h22zM11 9h2v6h-2zm0 8h2v2h-2z"/></svg>Incidents<span class="badge" id="nav-alerts"></span></a>
+    <a href="#review" data-page="review"><svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Review Queue<span class="badge" id="nav-review"></span></a>
+    <a href="#models" data-page="models"><svg viewBox="0 0 24 24"><path d="M4 20V10h3v10zm6 0V4h3v16zm6 0v-7h3v7z"/></svg>Model Performance</a>
+    <a href="#lab" data-page="lab"><svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v5l6 11H4l6-11V4H9z"/></svg>Research Lab</a>
+    <a href="#codemap" data-page="codemap"><svg viewBox="0 0 24 24"><path d="M8.6 16.6 4 12l4.6-4.6L7.2 6 1.2 12l6 6zm6.8 0L20 12l-4.6-4.6L16.8 6l6 6-6 6z"/></svg>Code Map</a>
+    <a href="#xai" data-page="xai"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>Explainability</a>
+    <a href="#settings" data-page="settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.4-2.9a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>Settings</a>
+  </nav>
+  <div class="side-foot" id="side-foot">Potential-compliance observations only. Human review required.</div>
+</aside>
+
+<main>
+  <header class="topbar">
+    <button class="menu" id="menu" aria-label="menu">&#9776;</button>
+    <h1 id="page-title">Live Monitor</h1>
+    <div class="pills">
+      <span class="pill" id="pill-run"><i class="dot"></i><span>Idle</span></span>
+      <span class="pill" id="pill-health"><i class="dot"></i><span>Camera</span></span>
+      <span class="pill mono" id="pill-device">-</span>
+      <span class="pill mono" id="clock">--:--:--</span>
+    </div>
+  </header>
+
+  <!-- LIVE -->
+  <section class="page" id="page-live">
+    <div class="kpis" id="kpis"></div>
+    <div class="grid live-grid">
+      <div class="card video-card">
+        <div class="card-head">
+          <div class="seg-ctl" role="tablist" id="src-tabs">
+            <button data-src="webcam" class="active">Webcam</button><button data-src="video">CCTV Video</button>
+            <button data-src="image">Image</button><button data-src="demo">Demo</button>
+          </div>
+          <div class="src-opts">
+            <label>Camera ID <input id="cam-id" value="cam0" maxlength="32" size="7"></label>
+            <span id="opt-webcam"><label>Device <input id="cam-index" type="number" min="0" value="0" style="width:52px"></label></span>
+            <span id="opt-file" hidden><input type="file" id="file-in"></span>
+            <button class="btn primary" id="btn-start">Start</button>
+            <button class="btn" id="btn-stop">Stop</button>
+          </div>
+        </div>
+        <div class="video-wrap"><img id="stream" src="/stream.mjpg" alt="annotated camera stream"></div>
+        <div class="card-foot">
+          <label class="switch"><input type="checkbox" id="seg-toggle"><span></span>Instance segmentation overlay</label>
+          <div class="progress" id="progress"><div></div></div>
+          <span id="run-info" class="muted"></span>
+          <a id="export-link" class="btn small" hidden>Download annotated output</a>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <div class="card-head"><h3>Active alerts</h3><span class="muted small" id="alert-count"></span></div>
+          <div class="alert-list" id="alert-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Camera health</h3></div>
+          <div id="health" class="health"></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid two">
+      <div class="card"><div class="card-head"><h3>Risk trend</h3><span class="muted small">max LSTM unsafe-event probability (experimental)</span></div><div class="chart"><canvas id="ch-risk"></canvas></div></div>
+      <div class="card"><div class="card-head"><h3>Workforce & compliance</h3><span class="muted small">workers in view vs observed compliant</span></div><div class="chart"><canvas id="ch-comp"></canvas></div></div>
+    </div>
+    <div class="card"><div class="card-head"><h3>Tracked workers</h3></div>
+      <div class="table-wrap"><table id="tracks"><thead><tr><th>Worker</th><th>Helmet</th><th>Vest</th><th>Restricted zone</th><th>Distance to zone</th><th>Risk</th><th>Detection conf.</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ZONES -->
+  <section class="page" id="page-zones" hidden>
+    <div class="grid zone-grid">
+      <div class="card">
+        <div class="card-head"><h3>Draw restricted zones</h3>
+          <div class="src-opts"><label>Camera ID <input id="z-cam" value="cam0" maxlength="32" size="7"></label>
+            <button class="btn" id="z-snap">Use live frame</button>
+            <label class="btn">Upload frame<input type="file" id="z-file" accept="image/*" hidden></label></div>
+        </div>
+        <div class="canvas-wrap"><canvas id="z-canvas" width="960" height="540"></canvas></div>
+        <div class="card-foot muted small"><span>Click to add vertices · <b>Close polygon</b> to finish · zones are stored per camera in normalised image coordinates. Zones are operator-defined geometry, not learned segmentation.</span></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Zones</h3></div>
+        <div class="form">
+          <label>Zone name <input id="z-name" value="Excavation exclusion"></label>
+          <div class="row"><button class="btn" id="z-close">Close polygon</button><button class="btn" id="z-undo">Undo point</button><button class="btn" id="z-clear">Clear drawing</button></div>
+        </div>
+        <ul class="zone-list" id="z-list"></ul>
+        <div class="row pad"><button class="btn primary" id="z-save">Save zones</button><span id="z-msg" class="muted small"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INCIDENTS -->
+  <section class="page" id="page-incidents" hidden>
+    <div class="card">
+      <div class="card-head"><h3>Incident timeline</h3><span class="muted small">latest session alerts · worker × time</span></div>
+      <div class="chart tall"><canvas id="ch-timeline"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Alert log</h3>
+        <div class="src-opts">
+          <select id="f-type"><option value="">All types</option><option>helmet</option><option>vest</option><option>zone</option></select>
+          <select id="f-sev"><option value="">All severities</option><option>critical</option><option>high</option><option>medium</option></select>
+          <select id="f-status"><option value="">All statuses</option><option>active</option><option>acknowledged</option><option>resolved</option></select>
+          <a class="btn" href="/api/alerts.csv">Export CSV</a><a class="btn primary" href="/api/report.pdf">PDF report</a>
+        </div>
+      </div>
+      <div class="table-wrap"><table id="inc"><thead><tr><th>#</th><th>Time</th><th>Camera</th><th>Worker</th><th>Type</th><th>Severity</th><th>Duration</th><th>Status</th><th>Review</th><th>Evidence</th><th></th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- REVIEW -->
+  <section class="page" id="page-review" hidden>
+    <div class="card"><div class="card-head"><h3>Human review queue</h3>
+      <div class="src-opts"><select id="r-filter"><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="false_alert">False alerts</option><option value="corrected">Corrected</option></select></div></div>
+      <p class="muted small pad">Uncertain observations (occluded head/torso, low confidence, or detector/classifier disagreement). Confirmed and corrected examples are copied to <code>data/review/verified/</code> for the next training round.</p>
+      <div class="review-grid" id="r-grid"></div>
+    </div>
+  </section>
+
+  <!-- MODELS -->
+  <section class="page" id="page-models" hidden><div id="models-body"></div></section>
+  <!-- LAB -->
+  <section class="page" id="page-lab" hidden><div id="lab-body"></div></section>
+
+  <!-- CODE MAP -->
+  <section class="page" id="page-codemap" hidden>
+    <div class="card"><div class="card-head"><h3>Find where a topic is implemented</h3><span class="muted small">topics from configs/code_map.yaml · line numbers found live</span></div>
+      <div class="row pad"><input id="cm-q" type="search" placeholder="e.g. forward propagation, backpropagation, F1, leakage, seed" style="flex:1;min-width:240px" aria-label="Search topics"><button class="btn primary" id="cm-go">Search</button></div></div>
+    <div class="grid codemap-grid">
+      <div class="card"><div class="card-head"><h3>Results</h3><span id="cm-count" class="muted small"></span></div><div id="cm-results" class="cm-results"></div></div>
+      <div class="card"><div class="card-head"><h3 id="cm-file">Select a result</h3><button class="btn" id="cm-open" disabled>Open in VS Code</button></div><div id="cm-code" class="cm-code"></div></div>
+    </div>
+  </section>
+
+  <!-- XAI -->
+  <section class="page" id="page-xai" hidden>
+    <div class="grid two">
+      <div class="card"><div class="card-head"><h3>Grad-CAM on PPE classifier</h3><label class="btn primary">Upload image<input type="file" id="x-file" accept="image/*" hidden></label></div>
+        <p class="muted small pad">Scene images are passed through the detector; each helmet/vest crop is explained. Small images (&le;200&nbsp;px) are treated as a single crop.</p>
+        <div id="x-out" class="xai-out"></div></div>
+      <div class="card"><div class="card-head"><h3>Explanation faithfulness</h3></div><div id="x-del" class="pad"></div>
+        <img src="/figures/cls_gradcam.png" class="fig" alt="Grad-CAM examples" onerror="this.hidden=true"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="page" id="page-settings" hidden>
+    <div class="grid two">
+      <div class="card"><div class="card-head"><h3>Compliance policy</h3></div><form id="policy" class="form"></form>
+        <div class="row pad"><button class="btn primary" id="p-save">Apply policy</button><span id="p-msg" class="muted small"></span></div></div>
+      <div class="col">
+        <div class="card"><div class="card-head"><h3>System</h3></div><div id="sys" class="kv pad"></div></div>
+        <div class="card"><div class="card-head"><h3>Responsible use</h3></div><ul class="pad notes">
+          <li>Alerts are rule-based <b>potential</b> observations, not verified incidents or legal/disciplinary determinations.</li>
+          <li>Missing evidence (occluded head/torso) is reported as <b>uncertain</b>, never as non-compliance.</li>
+          <li>Restricted zones are operator-drawn polygons; the system does not learn hazard areas.</li>
+          <li>The LSTM risk score is trained on <b>simulated</b> trajectories until real consented site footage is annotated.</li>
+          <li>Use only footage recorded with appropriate consent; incidents are stored locally.</li>
+        </ul></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal" hidden><img id="modal-img" alt=""><button class="btn" id="modal-close">Close</button></div>
+<script src="vendor/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

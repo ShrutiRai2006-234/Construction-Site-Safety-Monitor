@@ -1,0 +1,27 @@
+data/
+models/
+experiments/yolo/*/weights/
+__pycache__/
+.pytest_cache/
+*.log
+construction-ppe.ndjson
+.venv/
+venv/
+
+# Python compiled files
+*.pyc
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.key
+
+# Local database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated incident evidence
+data/
+models/

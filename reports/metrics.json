@@ -1,0 +1,1328 @@
+{
+ "source": "recalculated from reports/predictions/*.npz (test split)",
+ "guide": [
+  {
+   "task": "PPE crop classification (4 classes)",
+   "metrics": "accuracy, macro & weighted precision/recall/F1, per-class P/R/F1, confusion matrix",
+   "why": "Classes are imbalanced (no_vest is the rarest), so accuracy alone hides the rare violation classes; macro-F1 weights every class equally.",
+   "file": "tools/train_classifier.py (metrics), tools/build_metrics.py (weighted/per-class F1)"
+  },
+  {
+   "task": "PPE object detection (12 classes)",
+   "metrics": "IoU of matched boxes, AP per class, mAP@0.5, mAP@0.5:0.95, best-F1 point per class, P/R/FP at conf 0.25",
+   "why": "A detection is only right if the box overlaps the truth (IoU); AP summarises precision over all recall levels; mAP@0.5:0.95 also rewards tight boxes.",
+   "file": "csm/detect_eval.py"
+  },
+  {
+   "task": "Semantic segmentation (U-Net, box-derived masks)",
+   "metrics": "IoU and Dice per class, mean IoU, pixel accuracy",
+   "why": "Background covers most pixels, so pixel accuracy is inflated; per-class IoU/Dice show how well each small object class is covered.",
+   "file": "tools/train_segmentation.py (seg_metrics), tools/build_metrics.py (pixel accuracy)"
+  },
+  {
+   "task": "Zone-entry alerts (LSTM vs rules, SIMULATED)",
+   "metrics": "event TP/FP/FN, frame-level 2x2 TP/FP/FN/TN, precision, recall, F1, false alerts/hour, delay",
+   "why": "An alert system is judged by missed events (recall) and false alarms (precision, false alerts/hour), not by per-frame accuracy.",
+   "file": "csm/events.py (event_metrics, alert_methods)"
+  },
+  {
+   "task": "Regression / forecasting of a number",
+   "metrics": "MAE, MSE, RMSE, bias \u2014 NOT APPLICABLE",
+   "why": "The project has no model that predicts a continuous value (the LSTM forecasts a yes/no zone entry).",
+   "file": "\u2014"
+  },
+  {
+   "task": "Open-set / anomaly detection",
+   "metrics": "AUROC, false-rejection rate \u2014 NOT APPLICABLE",
+   "why": "The project has no open-set or anomaly-detection component.",
+   "file": "\u2014"
+  }
+ ],
+ "classification": {
+  "accuracy": 0.925754060324826,
+  "per_class": {
+   "helmet": {
+    "precision": 0.9337349397590361,
+    "recall": 0.96875,
+    "f1": 0.950920245398773,
+    "support": 160
+   },
+   "no_helmet": {
+    "precision": 0.8392857142857143,
+    "recall": 0.8545454545454545,
+    "f1": 0.8468468468468467,
+    "support": 55
+   },
+   "vest": {
+    "precision": 0.976878612716763,
+    "recall": 0.9441340782122905,
+    "f1": 0.9602272727272726,
+    "support": 179
+   },
+   "no_vest": {
+    "precision": 0.7777777777777778,
+    "recall": 0.7567567567567568,
+    "f1": 0.7671232876712328,
+    "support": 37
+   }
+  },
+  "macro": {
+   "precision": 0.8819192611348228,
+   "recall": 0.8810465723786254,
+   "f1": 0.8812794131610313
+  },
+  "weighted": {
+   "precision": 0.9262119584715509,
+   "recall": 0.925754060324826,
+   "f1": 0.9257263556900179
+  },
+  "confusion_matrix": [
+   [
+    155,
+    4,
+    0,
+    1
+   ],
+   [
+    5,
+    47,
+    1,
+    2
+   ],
+   [
+    3,
+    2,
+    169,
+    5
+   ],
+   [
+    3,
+    3,
+    3,
+    28
+   ]
+  ],
+  "weakest": {
+   "class": "no_vest",
+   "score": 0.7671232876712328,
+   "missed": 9,
+   "confused_as": [
+    "helmet",
+    "no_helmet",
+    "vest"
+   ],
+   "confused_as_count": 3,
+   "false_from": [
+    "vest"
+   ],
+   "false_from_count": 5
+  },
+  "majority_baseline": {
+   "always_predict": "vest",
+   "accuracy": 0.41531322505800466,
+   "macro_f1": 0.14672131147540984
+  },
+  "n_test": 431
+ },
+ "detection": {
+  "YOLO11s": {
+   "mAP50": 0.8048064896610607,
+   "mAP50_95": 0.5915067432965778,
+   "precision": 0.8662884927066451,
+   "recall": 0.8185298621745789,
+   "false_positives": 165,
+   "per_class_AP50": [
+    0.913990077814268,
+    0.8307747304771859,
+    0.945307416273766,
+    0.8295027034229466,
+    0.8954921833646781,
+    0.9463634354076276,
+    0.5811995140898133,
+    0.780955403232631,
+    0.6142800254263735,
+    0.7809702022833863,
+    0.9291297550807713,
+    0.6097124290592831
+   ],
+   "per_class_AP50_95": [
+    0.729507668049538,
+    0.6731875626820714,
+    0.7677715240600098,
+    0.6234555562774431,
+    0.6919004652425902,
+    0.8176012301170236,
+    0.3286778363489995,
+    0.28674671229243154,
+    0.38543304835079184,
+    0.6766859085360677,
+    0.6792602316911853,
+    0.43785317591078154
+   ],
+   "tp": 1069,
+   "fn": 237,
+   "per_class_best_f1": [
+    {
+     "f1": 0.9113924050632911,
+     "precision": 0.9230769230769231,
+     "recall": 0.9,
+     "score_threshold": 0.36104393005371094
+    },
+    {
+     "f1": 0.8541666666666667,
+     "precision": 0.9318181818181818,
+     "recall": 0.7884615384615384,
+     "score_threshold": 0.5034741759300232
+    },
+    {
+     "f1": 0.9540229885057472,
+     "precision": 0.9822485207100592,
+     "recall": 0.9273743016759777,
+     "score_threshold": 0.47016239166259766
+    },
+    {
+     "f1": 0.8066528066528067,
+     "precision": 0.8738738738738738,
+     "recall": 0.749034749034749,
+     "score_threshold": 0.3356548845767975
+    },
+    {
+     "f1": 0.9056603773584904,
+     "precision": 0.96,
+     "recall": 0.8571428571428571,
+     "score_threshold": 0.7007006406784058
+    },
+    {
+     "f1": 0.9543378995433789,
+     "precision": 0.9812206572769953,
+     "recall": 0.9288888888888889,
+     "score_threshold": 0.4900833070278168
+    },
+    {
+     "f1": 0.6666666666666667,
+     "precision": 0.8823529411764706,
+     "recall": 0.5357142857142857,
+     "score_threshold": 0.2846495807170868
+    },
+    {
+     "f1": 0.8421052631578948,
+     "precision": 0.8888888888888888,
+     "recall": 0.8,
+     "score_threshold": 0.31819191575050354
+    },
+    {
+     "f1": 0.6790123456790123,
+     "precision": 0.8333333333333334,
+     "recall": 0.5729166666666666,
+     "score_threshold": 0.35584309697151184
+    },
+    {
+     "f1": 0.8311688311688312,
+     "precision": 0.9696969696969697,
+     "recall": 0.7272727272727273,
+     "score_threshold": 0.5731808543205261
+    },
+    {
+     "f1": 0.918918918918919,
+     "precision": 0.8947368421052632,
+     "recall": 0.9444444444444444,
+     "score_threshold": 0.16156980395317078
+    },
+    {
+     "f1": 0.6885245901639344,
+     "precision": 0.875,
+     "recall": 0.5675675675675675,
+     "score_threshold": 0.19948656857013702
+    }
+   ],
+   "mean_iou_tp": 0.8838191961327705,
+   "per_class_mean_iou_tp": [
+    0.8847187798317164,
+    0.8936205168408672,
+    0.8926167186527025,
+    0.8771181572512322,
+    0.879668516772134,
+    0.9177427808443706,
+    0.7959197918574016,
+    0.6883465200662613,
+    0.8133319930026406,
+    0.9194939494132995,
+    0.8855560104052226,
+    0.886613478786067
+   ],
+   "confusion": [
+    [
+     146,
+     1,
+     0,
+     0,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     11
+    ],
+    [
+     1,
+     126,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     27
+    ],
+    [
+     0,
+     0,
+     168,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     9
+    ],
+    [
+     0,
+     0,
+     0,
+     197,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3,
+     0,
+     0,
+     59
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     49,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     6
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     210,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     15
+    ],
+    [
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     30,
+     0,
+     0,
+     0,
+     0,
+     0,
+     24
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     16,
+     0,
+     0,
+     0,
+     0,
+     4
+    ],
+    [
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     56,
+     0,
+     0,
+     0,
+     39
+    ],
+    [
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     35,
+     0,
+     0,
+     8
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     15,
+     0,
+     3
+    ],
+    [
+     0,
+     0,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     19,
+     15
+    ]
+   ],
+   "weakest": {
+    "class": "no_helmet",
+    "score": 0.5811995140898133,
+    "missed": 2,
+    "confused_as": [
+     "helmet"
+    ],
+    "confused_as_count": 2,
+    "false_from": [
+     "helmet"
+    ],
+    "false_from_count": 2,
+    "missed_entirely": 24
+   }
+  },
+  "RetinaNet-R50-FPN": {
+   "mAP50": 0.5893908176806287,
+   "mAP50_95": 0.4363290985224569,
+   "precision": 0.3363728470111449,
+   "recall": 0.7626339969372129,
+   "false_positives": 1965,
+   "per_class_AP50": [
+    0.7680201491831655,
+    0.7043506576918575,
+    0.8560657755568812,
+    0.6697413499049919,
+    0.9137553198878435,
+    0.9097106728047865,
+    0.3335659151007541,
+    0.02961923455837161,
+    0.4787042195831257,
+    0.6688791113465792,
+    0.6231288124375881,
+    0.11714859411159917
+   ],
+   "per_class_AP50_95": [
+    0.6311440402220267,
+    0.5531139235270964,
+    0.6420964569328347,
+    0.49357187119241264,
+    0.5500005535783099,
+    0.7176619739659207,
+    0.23164154680757182,
+    0.0064237196594939885,
+    0.3354472022788033,
+    0.5712504265751974,
+    0.4347116959324081,
+    0.06888577159740715
+   ],
+   "tp": 996,
+   "fn": 310,
+   "per_class_best_f1": [
+    {
+     "f1": 0.797153024911032,
+     "precision": 0.9256198347107438,
+     "recall": 0.7,
+     "score_threshold": 0.478515625
+    },
+    {
+     "f1": 0.7380073800738007,
+     "precision": 0.8695652173913043,
+     "recall": 0.6410256410256411,
+     "score_threshold": 0.544921875
+    },
+    {
+     "f1": 0.8627450980392157,
+     "precision": 0.8651685393258427,
+     "recall": 0.8603351955307262,
+     "score_threshold": 0.4951171875
+    },
+    {
+     "f1": 0.6711111111111111,
+     "precision": 0.7905759162303665,
+     "recall": 0.583011583011583,
+     "score_threshold": 0.419677734375
+    },
+    {
+     "f1": 0.9158878504672897,
+     "precision": 0.9607843137254902,
+     "recall": 0.875,
+     "score_threshold": 0.5205078125
+    },
+    {
+     "f1": 0.8976744186046511,
+     "precision": 0.9414634146341463,
+     "recall": 0.8577777777777778,
+     "score_threshold": 0.55078125
+    },
+    {
+     "f1": 0.41558441558441556,
+     "precision": 0.7619047619047619,
+     "recall": 0.2857142857142857,
+     "score_threshold": 0.494140625
+    },
+    {
+     "f1": 0.0816326530612245,
+     "precision": 0.044444444444444446,
+     "recall": 0.5,
+     "score_threshold": 0.1087646484375
+    },
+    {
+     "f1": 0.5517241379310345,
+     "precision": 0.8163265306122449,
+     "recall": 0.4166666666666667,
+     "score_threshold": 0.435791015625
+    },
+    {
+     "f1": 0.6849315068493151,
+     "precision": 0.8620689655172413,
+     "recall": 0.5681818181818182,
+     "score_threshold": 0.54296875
+    },
+    {
+     "f1": 0.7058823529411765,
+     "precision": 0.75,
+     "recall": 0.6666666666666666,
+     "score_threshold": 0.417724609375
+    },
+    {
+     "f1": 0.22641509433962265,
+     "precision": 0.17391304347826086,
+     "recall": 0.32432432432432434,
+     "score_threshold": 0.3876953125
+    }
+   ],
+   "mean_iou_tp": 0.8663374991062655,
+   "per_class_mean_iou_tp": [
+    0.8939268196386004,
+    0.8775394917544672,
+    0.8703461387489415,
+    0.8497561852969424,
+    0.8128648681460686,
+    0.8855113687996681,
+    0.794461049415447,
+    null,
+    0.8264684081077576,
+    0.9158893976892744,
+    0.8684442142645518,
+    0.7955052431891946
+   ],
+   "confusion": [
+    [
+     104,
+     0,
+     0,
+     0,
+     3,
+     3,
+     14,
+     0,
+     5,
+     0,
+     1,
+     0,
+     30
+    ],
+    [
+     0,
+     102,
+     4,
+     6,
+     0,
+     0,
+     0,
+     0,
+     8,
+     0,
+     0,
+     0,
+     36
+    ],
+    [
+     0,
+     5,
+     105,
+     0,
+     0,
+     9,
+     5,
+     0,
+     0,
+     0,
+     0,
+     37,
+     18
+    ],
+    [
+     0,
+     5,
+     0,
+     157,
+     0,
+     0,
+     0,
+     0,
+     0,
+     29,
+     0,
+     0,
+     68
+    ],
+    [
+     1,
+     0,
+     0,
+     0,
+     33,
+     0,
+     0,
+     12,
+     0,
+     7,
+     0,
+     0,
+     3
+    ],
+    [
+     0,
+     0,
+     8,
+     0,
+     0,
+     192,
+     0,
+     0,
+     0,
+     0,
+     4,
+     5,
+     16
+    ],
+    [
+     12,
+     0,
+     2,
+     0,
+     0,
+     2,
+     13,
+     0,
+     1,
+     0,
+     0,
+     0,
+     26
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     19
+    ],
+    [
+     2,
+     11,
+     1,
+     0,
+     1,
+     0,
+     1,
+     0,
+     33,
+     3,
+     0,
+     0,
+     44
+    ],
+    [
+     0,
+     1,
+     0,
+     15,
+     4,
+     0,
+     0,
+     0,
+     0,
+     17,
+     0,
+     0,
+     7
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     4,
+     1,
+     0,
+     0,
+     0,
+     7,
+     0,
+     6
+    ],
+    [
+     0,
+     0,
+     10,
+     0,
+     0,
+     6,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4,
+     17
+    ]
+   ],
+   "weakest": {
+    "class": "no_goggle",
+    "score": 0.02961923455837161,
+    "missed": 1,
+    "confused_as": [
+     "goggles"
+    ],
+    "confused_as_count": 1,
+    "false_from": [
+     "goggles"
+    ],
+    "false_from_count": 12,
+    "missed_entirely": 19
+   }
+  }
+ },
+ "segmentation": {
+  "per_class_IoU": {
+   "background": 0.8815028438648076,
+   "person": 0.6655277606661236,
+   "vest": 0.8189363085126092,
+   "helmet": 0.7202363146874066
+  },
+  "mIoU": 0.7715508069327368,
+  "per_class_Dice": {
+   "background": 0.9370199431153734,
+   "person": 0.7991794269462642,
+   "vest": 0.9004562773088789,
+   "helmet": 0.8373690388210233
+  },
+  "mean_Dice": 0.868506171547885,
+  "pixel_accuracy": 0.899927266438802,
+  "classes": [
+   "background",
+   "person",
+   "vest",
+   "helmet"
+  ]
+ },
+ "alerts": {
+  "LSTM (p>0.5, 3 frames)": {
+   "event": {
+    "events": 279,
+    "tp": 278,
+    "fp": 71,
+    "fn": 1,
+    "precision": 0.7965616045845272,
+    "recall": 0.996415770609319,
+    "f1": 0.8853503184713375,
+    "false_alerts_per_hour": 42.6,
+    "mean_delay_s": -0.19676258992805756
+   },
+   "frame_2x2": {
+    "tp": 5965,
+    "fp": 137,
+    "fn": 2607,
+    "tn": 51291,
+    "precision": 0.977548344804982,
+    "recall": 0.695870275314979,
+    "f1": 0.8130025896142837
+   }
+  },
+  "Threshold (inside, 3 frames)": {
+   "event": {
+    "events": 279,
+    "tp": 247,
+    "fp": 0,
+    "fn": 32,
+    "precision": 1.0,
+    "recall": 0.8853046594982079,
+    "f1": 0.9391634980988594,
+    "false_alerts_per_hour": 0.0,
+    "mean_delay_s": 0.20607287449392714
+   },
+   "frame_2x2": {
+    "tp": 4867,
+    "fp": 0,
+    "fn": 3705,
+    "tn": 51428,
+    "precision": 1.0,
+    "recall": 0.5677788147456836,
+    "f1": 0.7243098444824764
+   }
+  },
+  "Moving average (proximity, 5 frames)": {
+   "event": {
+    "events": 279,
+    "tp": 215,
+    "fp": 81,
+    "fn": 64,
+    "precision": 0.7263513513513513,
+    "recall": 0.7706093189964157,
+    "f1": 0.7478260869565215,
+    "false_alerts_per_hour": 48.599999999999994,
+    "mean_delay_s": -0.49860465116279074
+   },
+   "frame_2x2": {
+    "tp": 5412,
+    "fp": 1014,
+    "fn": 3160,
+    "tn": 50414,
+    "precision": 0.842203548085901,
+    "recall": 0.6313579094727019,
+    "f1": 0.7216962261634886
+   }
+  }
+ },
+ "detection_classes": [
+  "helmet",
+  "gloves",
+  "vest",
+  "boots",
+  "goggles",
+  "Person",
+  "no_helmet",
+  "no_goggle",
+  "no_gloves",
+  "no_boots",
+  "forklift",
+  "no_vest"
+ ],
+ "crop_classes": [
+  "helmet",
+  "no_helmet",
+  "vest",
+  "no_vest"
+ ],
+ "checks": [
+  {
+   "name": "classifier accuracy",
+   "reported": 0.925754060324826,
+   "recalculated": 0.925754060324826,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "classifier macro-F1",
+   "reported": 0.8812794131610313,
+   "recalculated": 0.8812794131610313,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "classifier precision helmet",
+   "reported": 0.9337,
+   "recalculated": 0.9337,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "classifier precision no_helmet",
+   "reported": 0.8393,
+   "recalculated": 0.8393,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "classifier precision vest",
+   "reported": 0.9769,
+   "recalculated": 0.9769,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "classifier precision no_vest",
+   "reported": 0.7778,
+   "recalculated": 0.7778,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "classifier recall helmet",
+   "reported": 0.9688,
+   "recalculated": 0.9688,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "classifier recall no_helmet",
+   "reported": 0.8545,
+   "recalculated": 0.8545,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "classifier recall vest",
+   "reported": 0.9441,
+   "recalculated": 0.9441,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "classifier recall no_vest",
+   "reported": 0.7568,
+   "recalculated": 0.7568,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "classifier confusion matrix (sum |diff|)",
+   "reported": 0,
+   "recalculated": 0.0,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s mAP50",
+   "reported": 0.8048064896610607,
+   "recalculated": 0.8048064896610607,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s mAP50_95",
+   "reported": 0.5915067432965778,
+   "recalculated": 0.5915067432965778,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s precision",
+   "reported": 0.8662884927066451,
+   "recalculated": 0.8662884927066451,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s recall",
+   "reported": 0.8185298621745789,
+   "recalculated": 0.8185298621745789,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s false positives (count)",
+   "reported": 165,
+   "recalculated": 165,
+   "abs_diff": 0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s AP50 helmet",
+   "reported": 0.913990077814268,
+   "recalculated": 0.913990077814268,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s AP50 gloves",
+   "reported": 0.8307747304771859,
+   "recalculated": 0.8307747304771859,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s AP50 vest",
+   "reported": 0.945307416273766,
+   "recalculated": 0.945307416273766,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s AP50 boots",
+   "reported": 0.8295027034229466,
+   "recalculated": 0.8295027034229466,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s AP50 goggles",
+   "reported": 0.8954921833646781,
+   "recalculated": 0.8954921833646781,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s AP50 Person",
+   "reported": 0.9463634354076276,
+   "recalculated": 0.9463634354076276,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s AP50 no_helmet",
+   "reported": 0.5811995140898133,
+   "recalculated": 0.5811995140898133,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s AP50 no_goggle",
+   "reported": 0.780955403232631,
+   "recalculated": 0.780955403232631,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s AP50 no_gloves",
+   "reported": 0.6142800254263735,
+   "recalculated": 0.6142800254263735,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s AP50 no_boots",
+   "reported": 0.7809702022833863,
+   "recalculated": 0.7809702022833863,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s AP50 forklift",
+   "reported": 0.9291297550807713,
+   "recalculated": 0.9291297550807713,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "YOLO11s AP50 no_vest",
+   "reported": 0.6097124290592831,
+   "recalculated": 0.6097124290592831,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN mAP50",
+   "reported": 0.5893908176806287,
+   "recalculated": 0.5893908176806287,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN mAP50_95",
+   "reported": 0.4363290985224569,
+   "recalculated": 0.4363290985224569,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN precision",
+   "reported": 0.3363728470111449,
+   "recalculated": 0.3363728470111449,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN recall",
+   "reported": 0.7626339969372129,
+   "recalculated": 0.7626339969372129,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN false positives (count)",
+   "reported": 1965,
+   "recalculated": 1965,
+   "abs_diff": 0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN AP50 helmet",
+   "reported": 0.7680201491831655,
+   "recalculated": 0.7680201491831655,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN AP50 gloves",
+   "reported": 0.7043506576918575,
+   "recalculated": 0.7043506576918575,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN AP50 vest",
+   "reported": 0.8560657755568812,
+   "recalculated": 0.8560657755568812,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN AP50 boots",
+   "reported": 0.6697413499049919,
+   "recalculated": 0.6697413499049919,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN AP50 goggles",
+   "reported": 0.9137553198878435,
+   "recalculated": 0.9137553198878435,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN AP50 Person",
+   "reported": 0.9097106728047865,
+   "recalculated": 0.9097106728047865,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN AP50 no_helmet",
+   "reported": 0.3335659151007541,
+   "recalculated": 0.3335659151007541,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN AP50 no_goggle",
+   "reported": 0.02961923455837161,
+   "recalculated": 0.02961923455837161,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN AP50 no_gloves",
+   "reported": 0.4787042195831257,
+   "recalculated": 0.4787042195831257,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN AP50 no_boots",
+   "reported": 0.6688791113465792,
+   "recalculated": 0.6688791113465792,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN AP50 forklift",
+   "reported": 0.6231288124375881,
+   "recalculated": 0.6231288124375881,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "RetinaNet-R50-FPN AP50 no_vest",
+   "reported": 0.11714859411159917,
+   "recalculated": 0.11714859411159917,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "U-Net mIoU",
+   "reported": 0.7715508069327368,
+   "recalculated": 0.7715508069327368,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "U-Net mean Dice",
+   "reported": 0.868506171547885,
+   "recalculated": 0.868506171547885,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "U-Net IoU background",
+   "reported": 0.8815028438648076,
+   "recalculated": 0.8815028438648076,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "U-Net IoU person",
+   "reported": 0.6655277606661236,
+   "recalculated": 0.6655277606661236,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "U-Net IoU vest",
+   "reported": 0.8189363085126092,
+   "recalculated": 0.8189363085126092,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "U-Net IoU helmet",
+   "reported": 0.7202363146874066,
+   "recalculated": 0.7202363146874066,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "LSTM (p>0.5, 3 frames) event precision",
+   "reported": 0.7965616045845272,
+   "recalculated": 0.7965616045845272,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "LSTM (p>0.5, 3 frames) event recall",
+   "reported": 0.996415770609319,
+   "recalculated": 0.996415770609319,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "LSTM (p>0.5, 3 frames) event f1",
+   "reported": 0.8853503184713375,
+   "recalculated": 0.8853503184713375,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "LSTM (p>0.5, 3 frames) event false_alerts_per_hour",
+   "reported": 42.6,
+   "recalculated": 42.6,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "Threshold (inside, 3 frames) event precision",
+   "reported": 1.0,
+   "recalculated": 1.0,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "Threshold (inside, 3 frames) event recall",
+   "reported": 0.8853046594982079,
+   "recalculated": 0.8853046594982079,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "Threshold (inside, 3 frames) event f1",
+   "reported": 0.9391634980988594,
+   "recalculated": 0.9391634980988594,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "Threshold (inside, 3 frames) event false_alerts_per_hour",
+   "reported": 0.0,
+   "recalculated": 0.0,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "Moving average (proximity, 5 frames) event precision",
+   "reported": 0.7263513513513513,
+   "recalculated": 0.7263513513513513,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "Moving average (proximity, 5 frames) event recall",
+   "reported": 0.7706093189964157,
+   "recalculated": 0.7706093189964157,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "Moving average (proximity, 5 frames) event f1",
+   "reported": 0.7478260869565215,
+   "recalculated": 0.7478260869565215,
+   "abs_diff": 0.0,
+   "ok": true
+  },
+  {
+   "name": "Moving average (proximity, 5 frames) event false_alerts_per_hour",
+   "reported": 48.599999999999994,
+   "recalculated": 48.599999999999994,
+   "abs_diff": 0.0,
+   "ok": true
+  }
+ ],
+ "all_checks_ok": true
+}

@@ -1,0 +1,69 @@
+{
+ "classes": [
+  "helmet",
+  "gloves",
+  "vest",
+  "boots",
+  "goggles",
+  "Person",
+  "no_helmet",
+  "no_goggle",
+  "no_gloves",
+  "no_boots",
+  "forklift",
+  "no_vest"
+ ],
+ "images": {
+  "train": 720,
+  "val": 200,
+  "test": 80
+ },
+ "boxes_per_class": {
+  "train": {
+   "helmet": 1122,
+   "gloves": 1392,
+   "vest": 1297,
+   "boots": 1744,
+   "goggles": 556,
+   "Person": 1737,
+   "no_helmet": 578,
+   "no_goggle": 245,
+   "no_gloves": 743,
+   "no_boots": 525,
+   "forklift": 257,
+   "no_vest": 400
+  },
+  "val": {
+   "helmet": 294,
+   "gloves": 381,
+   "vest": 340,
+   "boots": 481,
+   "goggles": 139,
+   "Person": 481,
+   "no_helmet": 179,
+   "no_goggle": 82,
+   "no_gloves": 203,
+   "no_boots": 178,
+   "forklift": 73,
+   "no_vest": 130
+  },
+  "test": {
+   "helmet": 160,
+   "gloves": 156,
+   "vest": 179,
+   "boots": 259,
+   "goggles": 56,
+   "Person": 225,
+   "no_helmet": 56,
+   "no_goggle": 20,
+   "no_gloves": 96,
+   "no_boots": 44,
+   "forklift": 18,
+   "no_vest": 37
+  }
+ },
+ "excluded_bad": {},
+ "excluded_duplicates": [],
+ "seed": 42,
+ "license": "CC BY 4.0"
+}
